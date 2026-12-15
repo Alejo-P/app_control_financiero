@@ -9,7 +9,7 @@ const reportExpenseColor = Color(0xFFDC7951);
 String reportMoney(double amount) =>
     '${amount < 0 ? '-' : ''}\$${NumberFormat('#,##0.00', 'es_EC').format(amount.abs())}';
 String reportPercent(double value) =>
-    '${NumberFormat('0.#', 'es_EC').format(value == 0 ? 0 : value)} %';
+    '${NumberFormat('0.#', 'es_EC').format(value == 0 ? 0 : value.abs())} %';
 
 /// Colores locales al informe; orden por ID para mantener la asignación estable
 /// al seleccionar o reordenar filas. No escribe en las categorías.

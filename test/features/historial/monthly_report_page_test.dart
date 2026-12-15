@@ -108,6 +108,37 @@ ThemeData _theme(bool dark) {
 }
 
 void main() {
+  for (final (spent, label, icon) in [
+    (112.5, '12,5 %', Icons.trending_up),
+    (87.5, '12,5 %', Icons.trending_down),
+  ]) {
+    testWidgets(
+      'variación de 100 a $spent muestra magnitud sin signo y dirección',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 4000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final state = ReportState()
+          ..value = report(
+            spent: spent,
+            previous: 100,
+            categories: [category(1, spent: spent)],
+          );
+        await tester.pumpWidget(
+          app(state, reportPage(month: DateTime(2026, 1))),
+        );
+        await tester.pumpAndSettle();
+        final chip = find.widgetWithText(Chip, label);
+        expect(chip, findsOneWidget);
+        expect(
+          find.descendant(of: chip, matching: find.byIcon(icon)),
+          findsOneWidget,
+        );
+      },
+    );
+  }
+
   testWidgets('cambia de distribución y limpia la selección', (tester) async {
     tester.view.physicalSize = const Size(430, 4000);
     tester.view.devicePixelRatio = 1;
@@ -146,11 +177,21 @@ void main() {
     expect(find.text('Distribución de gastos'), findsOneWidget);
     final previous = find.widgetWithIcon(IconButton, Icons.chevron_left);
     final next = find.widgetWithIcon(IconButton, Icons.chevron_right);
-    expect(tester.widget<IconButton>(previous).onPressed, isNull);
+    void expectArrow(Finder finder, {required bool enabled}) {
+      final button = tester.widget<IconButton>(finder);
+      expect(button.onPressed != null, enabled);
+      final icon = button.icon as Icon;
+      expect(icon.color, enabled ? Colors.blueAccent : Colors.grey);
+      expect(icon.size, 28);
+    }
+
+    expectArrow(previous, enabled: false);
+    expectArrow(next, enabled: true);
     await tester.tap(next);
     await tester.pumpAndSettle();
     expect(find.text('Distribución de ingresos'), findsOneWidget);
-    expect(tester.widget<IconButton>(next).onPressed, isNull);
+    expectArrow(previous, enabled: true);
+    expectArrow(next, enabled: false);
     await tester.tap(previous);
     await tester.pumpAndSettle();
     expect(find.text('Distribución de gastos'), findsOneWidget);

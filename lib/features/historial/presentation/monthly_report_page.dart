@@ -526,7 +526,11 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
             children: [
               IconButton(
                 tooltip: 'Distribución anterior',
-                icon: const Icon(Icons.chevron_left),
+                icon: Icon(
+                  Icons.chevron_left,
+                  color: income ? Colors.blueAccent : Colors.grey,
+                  size: 28,
+                  ),
                 onPressed: income ? () => _showDistribution(0) : null,
               ),
               for (var index = 0; index < 2; index++)
@@ -548,7 +552,11 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
                 ),
               IconButton(
                 tooltip: 'Distribución siguiente',
-                icon: const Icon(Icons.chevron_right),
+                icon: Icon(
+                  Icons.chevron_right,
+                  color: income ? Colors.grey : Colors.blueAccent,
+                  size: 28,
+                ),
                 onPressed: income ? null : () => _showDistribution(1),
               ),
             ],
@@ -582,7 +590,7 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
           : Icons.trending_down,
       chipText: percent == null
           ? 'Sin base porcentual'
-          : '${percent > 0 ? '+' : ''}${reportPercent(percent)}',
+          : reportPercent(percent),
       chipColor: percent == null
           ? null
           : percent > 0
