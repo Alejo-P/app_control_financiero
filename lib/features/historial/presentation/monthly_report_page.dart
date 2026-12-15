@@ -26,6 +26,8 @@ class MonthlyReportPage extends StatefulWidget {
 class _MonthlyReportPageState extends State<MonthlyReportPage> {
   late Future<MonthlyReport> _report;
   final _budgetScroll = ScrollController();
+  final _distributionPages = PageController(keepPage: false);
+  int _distributionIndex = 0;
   int? _selectedCategory;
   bool _loaded = false;
   late MonthlyReportPageArgs _args;
@@ -51,6 +53,7 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
 
   @override
   void dispose() {
+    _distributionPages.dispose();
     _budgetScroll.dispose();
     super.dispose();
   }
@@ -349,147 +352,209 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
     );
   }
 
+  void _showDistribution(int index) {
+    _distributionPages.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   Widget _distribution(MonthlyReport report) {
-    final categories = report.expenseCategories;
-    final totalMovements = categories.fold<int>(0, (sum, c) => sum + c.count);
+    final income = _distributionIndex == 1;
+    final categories = income
+        ? report.incomeCategories
+        : report.expenseCategories;
+    final total = income ? report.income : report.spent;
     final colors = reportCategoryColors(categories);
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final colorScheme = theme.colorScheme;
     return _section(
-      'Distribución de gastos',
-      'Por categoría · Total: ${reportMoney(report.spent)}',
-      chipText: '$totalMovements movimiento${totalMovements == 1 ? '' : 's'}',
-      categories.isEmpty
-          ? const Text('Sin gastos registrados')
-          : Column(
-              children: [
-                ReportDonut(
-                  categories: categories,
-                  colors: colors,
+      income ? 'Distribución de ingresos' : 'Distribución de gastos',
+      'Por categoría (Total: ${reportMoney(total)})',
+      chipText:
+          '${categories.length} categoría${categories.length == 1 ? '' : 's'}',
+      Column(
+        children: [
+          SizedBox(
+            height: 220,
+            child: PageView.builder(
+              controller: _distributionPages,
+              scrollDirection: Axis.horizontal,
+              itemCount: 2,
+              onPageChanged: (index) => setState(() {
+                _distributionIndex = index;
+                _selectedCategory = null;
+              }),
+              itemBuilder: (context, index) {
+                final items = index == 1
+                    ? report.incomeCategories
+                    : report.expenseCategories;
+                if (items.isEmpty) {
+                  return Center(
+                    child: Text(
+                      index == 1
+                          ? 'Sin ingresos registrados'
+                          : 'Sin gastos registrados',
+                    ),
+                  );
+                }
+                return ReportDonut(
+                  categories: items,
+                  colors: reportCategoryColors(items),
                   selectedId: _selectedCategory,
                   onSelected: _selectCategory,
-                ),
-                const SizedBox(height: 12),
-                for (final category in categories)
-                  Semantics(
-                    selected: category.id == _selectedCategory,
-                    button: true,
-                    child: Material(
-                      color: category.id == _selectedCategory
-                          ? colors[category.id]!.withValues(alpha: .14)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(8),
-                      child: InkWell(
-                        key: ValueKey('report-category-${category.id}'),
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: () => _selectCategory(category.id),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 12,
-                            horizontal: 6,
-                          ),
-                          child: Column(
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final category in categories)
+            Semantics(
+              selected: category.id == _selectedCategory,
+              button: true,
+              child: Material(
+                color: category.id == _selectedCategory
+                    ? colors[category.id]!.withValues(alpha: .14)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(8),
+                child: InkWell(
+                  key: ValueKey('report-category-${category.id}'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => _selectCategory(category.id),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                      horizontal: 6,
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 13,
+                              height: 13,
+                              margin: const EdgeInsets.only(top: 3),
+                              decoration: BoxDecoration(
+                                color: colors[category.id],
+                                shape: BoxShape.circle,
+                                border: Border.all(color: colorScheme.outline),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 3,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Container(
-                                    width: 13,
-                                    height: 13,
-                                    margin: const EdgeInsets.only(top: 3),
-                                    decoration: BoxDecoration(
-                                      color: colors[category.id],
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: colorScheme.outline,
-                                      ),
+                                  Text(
+                                    category.name,
+                                    style: textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: colorScheme.primary,
                                     ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    flex: 3,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          category.name,
-                                          style: textTheme.bodyMedium?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                            color: colorScheme.primary,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        Text(
-                                          '${category.count} movimientos',
-                                          style: textTheme.bodySmall,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    flex: 2,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          reportMoney(category.spent),
-                                          textAlign: TextAlign.end,
-                                          style: textTheme.bodyMedium?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                            color: colorScheme.primary,
-                                          ),
-                                        ),
-                                        Text(
-                                          reportPercent(
-                                            report.spent > 0
-                                                ? category.spent /
-                                                      report.spent *
-                                                      100
-                                                : 0,
-                                          ),
-                                          textAlign: TextAlign.end,
-                                          style: textTheme.bodySmall,
-                                        ),
-                                      ],
-                                    ),
+                                  Text(
+                                    '${category.count} movimiento${category.count == 1 ? '' : 's'}',
+                                    style: textTheme.bodySmall,
                                   ),
                                 ],
                               ),
-                              AnimatedSize(
-                                duration: const Duration(milliseconds: 200),
-                                child: category.id == _selectedCategory
-                                    ? Align(
-                                        alignment: Alignment.centerRight,
-                                        child:  TextButton.icon(
-                                          icon: const Icon(Icons.search_rounded),
-                                          label: const Text('Ver más detalles'),
-                                          onPressed: () => Navigator.pushNamed(
-                                            context,
-                                            AppRoutes.reporteCategoriaRoute,
-                                            arguments: CategoryReportPageArgs(
-                                              month: report.month,
-                                              category: category,
-                                              totalSpent: report.spent,
-                                              color: colors[category.id]!,
-                                            ),
-                                          ),
-                                        ),
-                                      )
-                                    : const SizedBox(width: double.infinity),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              flex: 2,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    reportMoney(category.spent),
+                                    textAlign: TextAlign.end,
+                                    style: textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: colorScheme.primary,
+                                    ),
+                                  ),
+                                  Text(
+                                    reportPercent(
+                                      total > 0
+                                          ? category.spent / total * 100
+                                          : 0,
+                                    ),
+                                    textAlign: TextAlign.end,
+                                    style: textTheme.bodySmall,
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ),
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 200),
+                          child: category.id == _selectedCategory
+                              ? Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    icon: const Icon(Icons.search_rounded),
+                                    label: const Text('Ver más detalles'),
+                                    onPressed: () => Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.reporteCategoriaRoute,
+                                      arguments: CategoryReportPageArgs(
+                                        month: report.month,
+                                        category: category,
+                                        totalSpent: total,
+                                        color: colors[category.id]!,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : const SizedBox(width: double.infinity),
+                        ),
+                      ],
                     ),
                   ),
-              ],
+                ),
+              ),
             ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Distribución anterior',
+                icon: const Icon(Icons.chevron_left),
+                onPressed: income ? () => _showDistribution(0) : null,
+              ),
+              for (var index = 0; index < 2; index++)
+                Semantics(
+                  selected: index == _distributionIndex,
+                  child: IconButton(
+                    tooltip: index == 0 ? 'Mostrar gastos' : 'Mostrar ingresos',
+                    onPressed: () => _showDistribution(index),
+                    icon: Icon(
+                      Icons.circle,
+                      size: 10,
+                      color: index == _distributionIndex
+                          ? (index == 0
+                                ? reportExpenseColor
+                                : reportIncomeColor)
+                          : colorScheme.outlineVariant,
+                    ),
+                  ),
+                ),
+              IconButton(
+                tooltip: 'Distribución siguiente',
+                icon: const Icon(Icons.chevron_right),
+                onPressed: income ? null : () => _showDistribution(1),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -602,13 +667,14 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          spacing: 8,
-                          children: [
-                            Expanded(
-                              child: Text(
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            children: [
+                              Text(
                                 category.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -617,16 +683,16 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
                                   color: colorScheme.primary,
                                 ),
                               ),
-                            ),
-                            Text(
-                              category.budget == null
-                                  ? reportMoney(category.spent)
-                                  : '${reportMoney(category.spent)} / ${reportMoney(category.budget!)}',
-                              style: textTheme.bodySmall?.copyWith(
-                                color: colorScheme.primary,
+                              Text(
+                                category.budget == null
+                                    ? reportMoney(category.spent)
+                                    : '${reportMoney(category.spent)} / ${reportMoney(category.budget!)}',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.primary,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                         if (category.ratio != null) ...[
                           const SizedBox(height: 2),

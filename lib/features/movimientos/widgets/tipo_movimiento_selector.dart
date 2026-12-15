@@ -25,7 +25,7 @@ class _TipoMovimientoSelectorState extends State<TipoMovimientoSelector> {
   @override
   void initState() {
     super.initState();
-    
+
     setState(() {
       tipoMovimiento = widget.tipoMovimiento;
     });
@@ -37,47 +37,51 @@ class _TipoMovimientoSelectorState extends State<TipoMovimientoSelector> {
     final themeColors = theme.colorScheme;
     final [r, g, b] = getRGBFromColor(themeColors.onSurface);
 
-    return Container(
-      height: 50,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: themeColors.surface,
-        borderRadius: BorderRadius.circular(borderRadiusValue),
-        boxShadow: [BoxShadow(color: Color.fromRGBO(r, g, b, 0.15))],
-      ),
-      child: Row(
-        children: [
-          _buildOption(
-            text: 'Gasto',
-            selected: tipoMovimiento == TipoMovimiento.gasto,
-            textColor: Colors.red,
-            selectedTextColor: Colors.white,
-            color: Colors.red,
-            onTap: () {
-              if (tipoMovimiento == TipoMovimiento.gasto || widget.isViewOnly) return;
+    return Card(
+      elevation: 4,
 
-              setState(() {
-                tipoMovimiento = TipoMovimiento.gasto;
-              });
-              widget.onChanged?.call(TipoMovimiento.gasto);
-            },
-          ),
-          _buildOption(
-            text: 'Ingreso',
-            selected: tipoMovimiento == TipoMovimiento.ingreso,
-            textColor: Colors.green,
-            selectedTextColor: Colors.white,
-            color: Colors.green,
-            onTap: () {
-              if (tipoMovimiento == TipoMovimiento.ingreso || widget.isViewOnly) return;
-              
-              setState(() {
-                tipoMovimiento = TipoMovimiento.ingreso;
-              });
-              widget.onChanged?.call(TipoMovimiento.ingreso);
-            },
-          ),
-        ],
+      child: Container(
+        height: 50,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: themeColors.surface,
+          borderRadius: BorderRadius.circular(borderRadiusValue),
+          boxShadow: [BoxShadow(color: Color.fromRGBO(r, g, b, 0.15))],
+        ),
+        child: Row(
+          children: [
+            _buildOption(
+              text: 'Gasto',
+              selected: tipoMovimiento == TipoMovimiento.gasto,
+              textColor: Colors.red,
+              selectedTextColor: Colors.white,
+              color: Colors.red,
+              onTap: () {
+                if (tipoMovimiento == TipoMovimiento.gasto || widget.isViewOnly) return;
+
+                setState(() {
+                  tipoMovimiento = TipoMovimiento.gasto;
+                });
+                widget.onChanged?.call(TipoMovimiento.gasto);
+              },
+            ),
+            _buildOption(
+              text: 'Ingreso',
+              selected: tipoMovimiento == TipoMovimiento.ingreso,
+              textColor: Colors.green,
+              selectedTextColor: Colors.white,
+              color: Colors.green,
+              onTap: () {
+                if (tipoMovimiento == TipoMovimiento.ingreso || widget.isViewOnly) return;
+
+                setState(() {
+                  tipoMovimiento = TipoMovimiento.ingreso;
+                });
+                widget.onChanged?.call(TipoMovimiento.ingreso);
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

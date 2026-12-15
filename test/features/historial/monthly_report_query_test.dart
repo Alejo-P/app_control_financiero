@@ -26,6 +26,13 @@ class ReportTransaction extends Fake implements Transaction {
               'budget': 700,
             },
             {
+              'id': 3,
+              'name': 'Sueldo',
+              'movement_type': 'ingreso',
+              'spent': 850,
+              'count': 1,
+            },
+            {
               'id': 2,
               'name': 'Sin gastos',
               'color': 0xFF299C68,
@@ -57,6 +64,9 @@ void main() {
         DateTime(2026, 1, 25),
       );
       expect(result.month, DateTime(2026, 1));
+      expect(result.incomeCategories.single.spent, result.income);
+      expect(result.expenseCategories.single.spent, result.spent);
+      expect(result.budgetCategories.map((c) => c.id), unorderedEquals([1, 2]));
       expect(result.balance, 170);
       expect(result.categories.first.count, 25);
       expect(result.categories.first.icon, Icons.restaurant);

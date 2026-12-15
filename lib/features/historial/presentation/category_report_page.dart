@@ -82,9 +82,7 @@ class _CategoryReportPageState extends State<CategoryReportPage> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: (color ?? colorScheme.primary).withValues(
-          alpha: .06,
-        ),
+        color: (color ?? colorScheme.primary).withValues(alpha: .06),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -98,11 +96,7 @@ class _CategoryReportPageState extends State<CategoryReportPage> {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: textTheme.bodySmall,
-          ),
+          Text(label, textAlign: TextAlign.center, style: textTheme.bodySmall),
         ],
       ),
     );
@@ -188,7 +182,9 @@ class _CategoryReportPageState extends State<CategoryReportPage> {
                 Column(
                   children: [
                     Text(
-                      'Gasto total en ${c.name}',
+                      c.isIncome
+                          ? 'Ingreso total en ${c.name}'
+                          : 'Gasto total en ${c.name}',
                       textAlign: TextAlign.center,
                       style: textTheme.labelLarge,
                     ),
@@ -220,7 +216,7 @@ class _CategoryReportPageState extends State<CategoryReportPage> {
                             : reportMoney(c.spent / c.count),
                       ),
                       _metric(
-                        'Del gasto total',
+                        c.isIncome ? 'Del ingreso total' : 'Del gasto total',
                         reportPercent(
                           _args.totalSpent > 0
                               ? c.spent / _args.totalSpent * 100
@@ -231,54 +227,60 @@ class _CategoryReportPageState extends State<CategoryReportPage> {
                   ],
                 ),
               ),
-              _box(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Estado del presupuesto', style: textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${reportBudgetMessage(c)}${c.ratio == null ? '' : ' (${reportPercent(c.ratio! * 100)})'}',
-                      style: textTheme.labelLarge?.copyWith(color: budgetColor),
-                    ),
-                    if (c.ratio != null) ...[
+              if (!c.isIncome)
+                _box(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Estado del presupuesto',
+                        style: textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${reportBudgetMessage(c)}${c.ratio == null ? '' : ' (${reportPercent(c.ratio! * 100)})'}',
+                        style: textTheme.labelLarge?.copyWith(
+                          color: budgetColor,
+                        ),
+                      ),
+                      if (c.ratio != null) ...[
+                        const SizedBox(height: 16),
+                        LinearProgressIndicator(
+                          value: c.ratio!.clamp(0, 1).toDouble(),
+                          color: budgetColor,
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: .12),
+                          minHeight: 8,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ],
+                      if (c.budget != null) ...[
+                        const SizedBox(height: 20),
+                        _metrics([
+                          _metric('Presupuesto', reportMoney(c.budget!)),
+                          _metric(
+                            'Gastado',
+                            reportMoney(c.spent),
+                            color: reportExpenseColor,
+                          ),
+                          _metric(
+                            c.remaining! < 0 ? 'Excedido' : 'Disponible',
+                            reportMoney(c.remaining!.abs()),
+                            color: c.remaining! < 0
+                                ? budgetColor
+                                : reportIncomeColor,
+                          ),
+                        ]),
+                      ],
                       const SizedBox(height: 16),
-                      LinearProgressIndicator(
-                        value: c.ratio!.clamp(0, 1).toDouble(),
-                        color: budgetColor,
-                        backgroundColor: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withValues(alpha: .12),
-                        minHeight: 8,
-                        borderRadius: BorderRadius.circular(8),
+                      Text(
+                        '${c.budget == null ? monthName : 'Límite mensual para $monthName'} · $_periodState',
+                        style: textTheme.bodySmall,
                       ),
                     ],
-                    if (c.budget != null) ...[
-                      const SizedBox(height: 20),
-                      _metrics([
-                        _metric('Presupuesto', reportMoney(c.budget!)),
-                        _metric(
-                          'Gastado',
-                          reportMoney(c.spent),
-                          color: reportExpenseColor,
-                        ),
-                        _metric(
-                          c.remaining! < 0 ? 'Excedido' : 'Disponible',
-                          reportMoney(c.remaining!.abs()),
-                          color: c.remaining! < 0
-                              ? budgetColor
-                              : reportIncomeColor,
-                        ),
-                      ]),
-                    ],
-                    const SizedBox(height: 16),
-                    Text(
-                      '${c.budget == null ? monthName : 'Límite mensual para $monthName'} · $_periodState',
-                      style: textTheme.bodySmall,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,

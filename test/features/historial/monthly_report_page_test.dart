@@ -108,8 +108,63 @@ ThemeData _theme(bool dark) {
 }
 
 void main() {
+  testWidgets('cambia de distribución y limpia la selección', (tester) async {
+    tester.view.physicalSize = const Size(430, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final state = ReportState()
+      ..value = report(
+        categories: [
+          category(1, spent: 680),
+          const ReportCategory(
+            id: 2,
+            name: 'Sueldo',
+            icon: Icons.work,
+            colorValue: 0xFF299C68,
+            spent: 850,
+            count: 2,
+            isIncome: true,
+          ),
+        ],
+      );
+    await tester.pumpWidget(app(state, reportPage(month: DateTime(2026, 1))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('report-category-1')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ReportDonut), const Offset(-260, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Distribución de ingresos'), findsOneWidget);
+    expect(find.text('Sueldo'), findsOneWidget);
+    expect(find.text('Por categoría (Total: \$850,00)'), findsOneWidget);
+    expect(
+      tester.widget<ReportDonut>(find.byType(ReportDonut)).selectedId,
+      isNull,
+    );
+    await tester.drag(find.byType(ReportDonut), const Offset(260, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Distribución de gastos'), findsOneWidget);
+    final previous = find.widgetWithIcon(IconButton, Icons.chevron_left);
+    final next = find.widgetWithIcon(IconButton, Icons.chevron_right);
+    expect(tester.widget<IconButton>(previous).onPressed, isNull);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(find.text('Distribución de ingresos'), findsOneWidget);
+    expect(tester.widget<IconButton>(next).onPressed, isNull);
+    await tester.tap(previous);
+    await tester.pumpAndSettle();
+    expect(find.text('Distribución de gastos'), findsOneWidget);
+    await tester.tap(find.byTooltip('Mostrar ingresos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sueldo'), findsOneWidget);
+    await tester.tap(find.byTooltip('Mostrar gastos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sueldo'), findsNothing);
+    expect(find.text('Distribución de gastos'), findsOneWidget);
+  });
+
   for (final count in [0, 1, 3]) {
-    testWidgets('distribución muestra el total de $count movimientos', (
+    testWidgets('distribución cuenta categorías con $count movimientos', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(430, 4000);
@@ -135,7 +190,7 @@ void main() {
       await tester.pumpWidget(app(state, reportPage(month: DateTime(2026, 1))));
       await tester.pumpAndSettle();
       expect(
-        find.widgetWithText(Chip, '$count movimiento${count == 1 ? '' : 's'}'),
+        find.widgetWithText(Chip, count == 0 ? '0 categorías' : '1 categoría'),
         findsOneWidget,
       );
       expect(

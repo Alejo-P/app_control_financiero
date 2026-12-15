@@ -19,7 +19,7 @@ class CategoryReportQuery {
         c.icon_color_value AS category_color, c.movement_type,
         c.id AS category_id
       FROM movimientos m JOIN categorias c ON c.id = m.category_id
-      WHERE m.category_id = ? AND c.movement_type = 'gasto'
+      WHERE m.category_id = ?
         AND m.date >= ? AND m.date < ?
       ORDER BY m.date $order, m.time $order, m.id $order
       LIMIT 10 OFFSET ?

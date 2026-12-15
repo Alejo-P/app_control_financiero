@@ -12,6 +12,7 @@ class ReportCategory {
   final IconData icon;
   final int colorValue;
   final double spent;
+  final bool isIncome;
   final int count;
   final double? budget;
 
@@ -22,10 +23,12 @@ class ReportCategory {
     required this.colorValue,
     required this.spent,
     required this.count,
+    this.isIncome = false,
     this.budget,
   });
 
   factory ReportCategory.fromMap(Map<String, Object?> map) => ReportCategory(
+    isIncome: map['movement_type'] == 'ingreso',
     id: (map['id'] as num).toInt(),
     name: map['name'] as String,
     icon: map['icon'] != null ? IconMapper.fromName(map['icon'] as String) : Icons.category,
@@ -74,8 +77,13 @@ class MonthlyReport {
       : null;
   DateTime get previousMonth => DateTime(month.year, month.month - 1);
 
-  List<ReportCategory> get expenseCategories {
-    final result = categories.where((c) => c.spent > 0).toList();
+  List<ReportCategory> get expenseCategories => _distribution(isIncome: false);
+  List<ReportCategory> get incomeCategories => _distribution(isIncome: true);
+
+  List<ReportCategory> _distribution({required bool isIncome}) {
+    final result = categories
+        .where((c) => c.isIncome == isIncome && c.spent > 0)
+        .toList();
     result.sort((a, b) {
       final bySpent = b.spent.compareTo(a.spent);
       if (bySpent != 0) return bySpent;
@@ -87,7 +95,7 @@ class MonthlyReport {
 
   List<ReportCategory> get budgetCategories {
     final result = categories
-        .where((c) => c.budget != null || c.spent > 0)
+        .where((c) => !c.isIncome && (c.budget != null || c.spent > 0))
         .toList();
     result.sort((a, b) {
       if ((a.budget == null) != (b.budget == null)) {
